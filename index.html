@@ -120,8 +120,11 @@
   }
   .ghost:active{background:var(--pink-soft);}
   .dlg-row{display:flex;gap:10px;margin-top:16px;}
-  .dlg-row .ghost{flex:1;padding:12px;font-size:14px;text-align:center;}
-  .dlg-row .ok{margin-top:0;flex:1;padding:12px;}
+  .dialog .dlg-row > button{
+    flex:1;min-width:0;margin:0;height:46px;padding:0;
+    border-radius:10px;font-size:14.5px;font-weight:600;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+  }
 
   .more-btn{
     position:absolute;top:11px;right:11px;
@@ -138,6 +141,23 @@
     opacity:.45;
     margin:16px 4px 18px;
   }
+
+  /* ===== 分类筛选 ===== */
+  .cats{
+    display:flex;gap:8px;margin:-6px 0 14px;
+    overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;
+  }
+  .cats::-webkit-scrollbar{display:none;}
+  .cat{
+    flex:none;border:1px solid var(--pink-line);
+    background:rgba(255,255,255,var(--card-a));
+    color:var(--pink-ink);font-size:12.5px;font-weight:600;
+    padding:7px 15px;border-radius:999px;cursor:pointer;
+    font-family:inherit;white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .cat.on{background:var(--pink-deep);border-color:var(--pink-deep);color:#fff;}
+  .cat:active{transform:scale(.95);}
 
   /* ===== 站点卡片 ===== */
   .list{display:flex;flex-direction:column;gap:12px;}
@@ -438,12 +458,17 @@
   }
   .f-label:focus,.f-value:focus{border-color:var(--pink);background:#fff;}
 
-  .add-field{
-    width:100%;border:1.5px dashed var(--pink-deep);opacity:.8;background:rgba(255,255,255,.6);
-    color:var(--pink-deep);font-size:13.5px;font-weight:600;
-    padding:13px;border-radius:12px;cursor:pointer;
+  .fx-label{
+    flex:1;min-width:0;border:0;background:transparent;padding:0;
+    font-size:14px;font-weight:700;color:var(--ink);
   }
-  .add-field:active{background:#fff;}
+  .seg{display:flex;gap:8px;margin:-4px 0 16px;}
+  .seg button{
+    flex:1;border:1px solid var(--pink-line);background:#fff;
+    color:var(--pink-ink);font-size:13.5px;font-weight:600;
+    padding:11px 0;border-radius:12px;cursor:pointer;font-family:inherit;
+  }
+  .seg button.on{background:var(--pink-deep);border-color:var(--pink-deep);color:#fff;}
 
   @media (min-width:560px){
     .card-name{font-size:17px;}
@@ -473,6 +498,13 @@
 
   <!-- ===== 虚线分割 ===== -->
   <div class="dash"></div>
+
+  <!-- ===== 分类 ===== -->
+  <div class="cats" id="cats">
+    <button class="cat on" data-cat="全部">全部</button>
+    <button class="cat" data-cat="签到">签到</button>
+    <button class="cat" data-cat="无签到">无签到</button>
+  </div>
 
   <!-- ===== 主要内容 ===== -->
   <main class="list" id="list"></main>
@@ -626,9 +658,13 @@
     <label class="fl">站点名称
       <input id="edName" maxlength="24" placeholder="例如：DeepSeek">
     </label>
-    <div class="fl-title">字段<span>内容藏在后台，点击方式按标题自动判断</span></div>
+    <div class="fl-title">分类</div>
+    <div class="seg" id="edCats">
+      <button data-cat="签到">签到</button>
+      <button data-cat="无签到">无签到</button>
+    </div>
+    <div class="fl-title">字段<span>固定五项，不用改</span></div>
     <div id="edFields"></div>
-    <button class="add-field" id="addField">＋ 添加字段</button>
   </div>
 </div>
 
@@ -744,14 +780,47 @@
     });
   }
 
+  var FIXED = [
+    {label:'可用次数', type:'text', ph:'例如 12'},
+    {label:'链接', type:'link', ph:'https://chat.deepseek.com'},
+    {label:'URL', type:'copy', ph:'https://api.deepseek.com/v1'},
+    {label:'密钥', type:'copy', ph:'sk-...'},
+    {label:'备注', type:'note', ph:'随便记点提示'}
+  ];
+  var CATS = ['签到', '无签到'];
+
   function defaultFields(){
-    return [
-      {label:'可用次数', value:'', type:'text'},
-      {label:'链接', value:'', type:'link'},
-      {label:'URL', value:'', type:'copy'},
-      {label:'密钥', value:'', type:'copy'},
-      {label:'备注', value:'', type:'note'}
-    ];
+    return FIXED.map(function(f){
+      return {label:f.label, value:'', type:f.type};
+    });
+  }
+
+  /* 老数据对齐到固定五项 + 分类 */
+  function normalizeSite(s){
+    var old = (s.fields || []).slice(), used = [];
+    var fields = FIXED.map(function(f){
+      var idx = -1, i;
+      for(i = 0; i < old.length; i++){
+        if(used.indexOf(i) > -1) continue;
+        var lb = String(old[i].label || '').replace(/\s/g, '');
+        if(lb === f.label || (f.label === '密钥' && /密钥|秘钥|key/i.test(lb))){ idx = i; break; }
+      }
+      if(idx < 0){
+        for(i = 0; i < old.length; i++){
+          if(used.indexOf(i) > -1) continue;
+          if(old[i].type === f.type){ idx = i; break; }
+        }
+      }
+      if(idx > -1) used.push(idx);
+      return {
+        label: f.label,
+        type: f.type,
+        value: idx > -1 ? String(old[idx].value || '') : ''
+      };
+    });
+    s.fields = fields;
+    if(s.cat !== '签到' && s.cat !== '无签到') s.cat = '签到';
+    return s;
   }
 
   function sampleData(){
@@ -764,6 +833,8 @@
       sites:[{
         id: uid(),
         name: 'DeepSeek',
+        pinned: false,
+        cat: '签到',
         fields: [
           {label:'可用次数', value:'12', type:'text'},
           {label:'链接', value:'https://chat.deepseek.com', type:'link'},
@@ -787,7 +858,9 @@
         color: d.color || OLD_THEMES[d.theme] || DEFAULT_COLOR,
         text: d.text || DEFAULT_TEXT,
         alpha: (typeof d.alpha === 'number' ? d.alpha : 1),
-        sites: Array.isArray(d.sites) ? d.sites : []
+        sites: (Array.isArray(d.sites) ? d.sites : []).map(function(s){
+          return normalizeSite(Object.assign({cat:'签到'}, s));
+        })
       };
     }catch(e){ return null; }
   }
@@ -885,12 +958,32 @@
     return pin.concat(rest);
   }
 
+  var catFilter = '全部';
+
+  $('cats').addEventListener('click', function(e){
+    var b = e.target.closest('[data-cat]');
+    if(!b) return;
+    catFilter = b.getAttribute('data-cat');
+    [].forEach.call(this.querySelectorAll('.cat'), function(x){
+      x.classList.toggle('on', x.getAttribute('data-cat') === catFilter);
+    });
+    renderList();
+  });
+
+  function matchCat(s){
+    return catFilter === '全部' || (s.cat || '签到') === catFilter;
+  }
+
   function renderList(){
     if(!state.sites.length){
       list.innerHTML = '<div class="empty-block">还没有站点<br>点下面的「新增站点」记下第一个</div>';
       return;
     }
-    var ordered = orderSites();
+    var ordered = orderSites().filter(matchCat);
+    if(!ordered.length){
+      list.innerHTML = '<div class="empty-block">这个分类下还没有站点<br>换个分类，或点下面「新增站点」加一个</div>';
+      return;
+    }
     list.innerHTML = ordered.map(function(s, idx){
       var prev = ordered[idx - 1], next = ordered[idx + 1];
       var canUp = !!(prev && !!prev.pinned === !!s.pinned);
@@ -1232,7 +1325,7 @@
           color: d.color || OLD_THEMES[d.theme] || DEFAULT_COLOR,
           text: d.text || DEFAULT_TEXT,
           alpha: (typeof d.alpha === 'number' ? d.alpha : 1),
-          sites: d.sites
+          sites: d.sites.map(function(s){ return normalizeSite(s); })
         };
         save(); applyAll(); toast('已导入 ' + d.sites.length + ' 个站点');
       }catch(err){ toast('文件格式不对，导入失败'); }
@@ -1242,14 +1335,37 @@
   });
 
   /* ---------- 新增 / 编辑 ---------- */
-  var editor = $('editor'), edName = $('edName'), edFields = $('edFields');
-  var draft = [], editingId = null;
+  var editor = $('editor'), edName = $('edName'), edFields = $('edFields'), edCats = $('edCats');
+  var draft = [], editingId = null, editCat = '签到';
+
+  function modeText(type){
+    if(type === 'link') return '点击跳转';
+    if(type === 'note') return '备注弹窗';
+    if(type === 'text') return '直接显示';
+    return '点击复制';
+  }
+
+  function paintCats(){
+    [].forEach.call(edCats.querySelectorAll('button'), function(b){
+      b.classList.toggle('on', b.getAttribute('data-cat') === editCat);
+    });
+  }
+  edCats.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cat]');
+    if(!b) return;
+    editCat = b.getAttribute('data-cat');
+    paintCats();
+  });
 
   function openEditor(site){
     editingId = site ? site.id : null;
-    draft = site
-      ? JSON.parse(JSON.stringify(site.fields || []))
-      : defaultFields();
+    var src = site ? (site.fields || []) : defaultFields();
+    draft = FIXED.map(function(f, i){
+      var v = src[i] ? String(src[i].value || '') : '';
+      return {label:f.label, type:f.type, value:v};
+    });
+    editCat = site ? (site.cat || '签到') : (catFilter === '全部' ? '签到' : catFilter);
+    paintCats();
     edName.value = site ? site.name : '';
     $('edTitle').textContent = site ? '编辑站点' : '新增站点';
     renderFields();
@@ -1262,84 +1378,46 @@
     document.body.style.overflow = '';
   }
 
-  function inferType(label){
-    var t = String(label || '').toLowerCase();
-    if(/备注|说明|提示|note/.test(t)) return 'note';
-    if(/次数|数量|额度|余额|价格|count/.test(t)) return 'text';
-    if(/链接|网址|官网|直达|link|http/.test(t)) return 'link';
-    return 'copy';
-  }
-  function modeText(type){
-    if(type === 'link') return '点击跳转';
-    if(type === 'note') return '备注弹窗';
-    if(type === 'text') return '直接显示';
-    return '点击复制';
-  }
-
   function renderFields(){
     edFields.innerHTML = draft.map(function(f, i){
-      f.type = inferType(f.label);
-      return '<div class="frow" data-i="' + i + '">' +
-        '<div class="frow-top">' +
-          '<input class="f-label" maxlength="12" placeholder="标题，如 URL" value="' + esc(f.label) + '">' +
-          '<span class="f-mode">' + modeText(f.type) + '</span>' +
-          '<button class="f-del" data-del="' + i + '">✕</button>' +
-        '</div>' +
-        '<textarea class="f-value" rows="' + (f.type === 'note' ? 3 : 2) + '" placeholder="内容，页面上不显示">' + esc(f.value) + '</textarea>' +
-      '</div>';
+      var fi = FIXED[i] || f;
+      var ph = esc(fi.ph || '');
+      var input = f.type === 'note'
+        ? '<textarea class="f-value fx-in" rows="3" data-i="' + i + '" placeholder="' + ph + '">' + esc(f.value) + '</textarea>'
+        : '<input class="f-value fx-in" data-i="' + i + '" value="' + esc(f.value) + '" placeholder="' + ph + '">';
+      return '<div class="frow">' +
+               '<div class="frow-top">' +
+                 '<span class="f-label fx-label">' + esc(f.label) + '</span>' +
+                 '<span class="f-mode">' + modeText(f.type) + '</span>' +
+               '</div>' + input +
+             '</div>';
     }).join('');
   }
 
   edFields.addEventListener('input', function(e){
-    var row = e.target.closest('.frow');
-    if(!row) return;
-    var i = Number(row.getAttribute('data-i'));
-    if(!draft[i]) return;
-    if(e.target.classList.contains('f-label')){
-      draft[i].label = e.target.value;
-      draft[i].type = inferType(e.target.value);
-      var mode = row.querySelector('.f-mode');
-      if(mode) mode.textContent = modeText(draft[i].type);
-    }
-    else if(e.target.classList.contains('f-value')) draft[i].value = e.target.value;
-  });
-
-  edFields.addEventListener('click', function(e){
-    var d = e.target.closest('[data-del]');
-    if(!d) return;
-    draft.splice(Number(d.getAttribute('data-del')), 1);
-    renderFields();
+    var el = e.target.closest('.fx-in');
+    if(!el) return;
+    var i = Number(el.getAttribute('data-i'));
+    if(draft[i]) draft[i].value = el.value;
   });
 
   $('addBtn').addEventListener('click', function(){ openEditor(null); });
-
-  $('addField').addEventListener('click', function(){
-    draft.push({label:'', value:'', type:'copy'});
-    renderFields();
-    var rows = edFields.querySelectorAll('.frow');
-    var last = rows[rows.length - 1];
-    if(last) last.querySelector('.f-label').focus();
-  });
-
   $('edCancel').addEventListener('click', closeEditor);
 
   $('edSave').addEventListener('click', function(){
     var name = edName.value.trim();
     if(!name){ toast('先写个站点名称'); edName.focus(); return; }
-    var fields = draft.filter(function(f){
-      return String(f.label || '').trim() || String(f.value || '').trim();
-    }).map(function(f){
-      var lb = String(f.label || '').trim();
-      return {label:lb, value:f.value || '', type:inferType(lb)};
+    var fields = draft.map(function(f, i){
+      var fi = FIXED[i] || f;
+      return {label:fi.label, type:fi.type, value:String(f.value || '')};
     });
-
     if(editingId){
       state.sites.forEach(function(s){
-        if(s.id === editingId){ s.name = name; s.fields = fields; }
+        if(s.id === editingId){ s.name = name; s.fields = fields; s.cat = editCat; }
       });
       toast('已保存');
     }else{
-      state.sites.unshift({id:uid(), name:name, fields:fields});
+      state.sites.unshift({id:uid(), name:name, cat:editCat, pinned:false, fields:fields});
       toast('已添加');
     }
     save(); renderList(); closeEditor();
