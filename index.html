@@ -29,11 +29,16 @@
       linear-gradient(90deg,rgba(255,255,255,.62) 1px,transparent 1px);
     background-size:26px 26px,26px 26px;
   }
-  html.has-bg{
-    background-image:none;
+  html.has-bg{background-image:none;}
+  /* 自定义背景：独立固定层，尺寸按视口铺满，滚动时不动 */
+  .bg-layer{
+    position:fixed;left:0;top:0;
+    width:100%;height:100%;
+    z-index:-1;
     background-repeat:no-repeat;
+    background-position:center center;
     background-size:cover;
-    background-position:center;
+    pointer-events:none;
   }
   body{
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
@@ -175,6 +180,12 @@
     word-break:break-word;
   }
   .card-acts{display:flex;gap:0;flex:none;margin-left:2px;}
+  .fav-ico{
+    display:inline-block;vertical-align:1px;
+    margin-left:6px;font-size:13.5px;line-height:1.2;
+    color:var(--pink-deep);
+    pointer-events:none;user-select:none;
+  }
   .cat-tag{
     display:inline-block;vertical-align:2px;
     margin-left:6px;padding:1px 7px;
@@ -478,6 +489,14 @@
     padding:11px 0;border-radius:12px;cursor:pointer;font-family:inherit;
   }
   .seg button.on{background:var(--pink-deep);border-color:var(--pink-deep);color:#fff;}
+  .fav-toggle{
+    width:100%;display:flex;align-items:center;justify-content:center;gap:6px;
+    border:1px solid var(--pink-line);background:#fff;color:var(--pink-ink);
+    font-size:13.5px;font-weight:600;padding:11px;border-radius:12px;
+    cursor:pointer;font-family:inherit;margin:-4px 0 16px;
+  }
+  .fav-toggle.on{background:var(--pink-soft);border-color:var(--pink);color:var(--pink-deep);}
+  .fav-toggle i{font-style:normal;font-size:14px;line-height:1;}
 
   @media (min-width:560px){
     .card-name{font-size:17px;}
@@ -485,6 +504,7 @@
 </style>
 </head>
 <body>
+<div class="bg-layer" id="bgLayer" aria-hidden="true"></div>
 
 <div class="page">
   <!-- ===== 顶部 ===== -->
@@ -511,6 +531,7 @@
   <!-- ===== 分类 ===== -->
   <div class="cats" id="cats">
     <button class="cat on" data-cat="全部">全部</button>
+    <button class="cat" data-cat="收藏">♥ 收藏</button>
     <button class="cat" data-cat="签到">签到</button>
     <button class="cat" data-cat="条件签到">条件签到</button>
     <button class="cat" data-cat="无签到">无签到</button>
@@ -674,6 +695,7 @@
       <button data-cat="条件签到">条件签到</button>
       <button data-cat="无签到">无签到</button>
     </div>
+    <button class="fav-toggle" id="edFav"><i>♥</i><span>加入收藏</span></button>
     <div class="fl-title">字段<span>固定五项，不用改</span></div>
     <div id="edFields"></div>
   </div>
@@ -830,6 +852,7 @@
       };
     });
     s.fields = fields;
+    s.fav = !!s.fav;
     if(CATS.indexOf(s.cat) < 0) s.cat = '签到';
     return s;
   }
@@ -846,6 +869,7 @@
         name: 'DeepSeek',
         pinned: false,
         cat: '签到',
+        fav: true,
         fields: [
           {label:'可用次数', value:'12', type:'text'},
           {label:'链接', value:'https://chat.deepseek.com', type:'link'},
@@ -946,10 +970,11 @@
 
     var pinBadge = s.pinned ? '<span class="pin-badge">置顶</span>' : '';
     var catTag = '<span class="cat-tag">' + esc(s.cat || '签到') + '</span>';
+    var favIco = s.fav ? '<span class="fav-ico">♥</span>' : '';
 
     return '<div class="card" data-id="' + esc(s.id) + '">' +
              '<div class="card-top">' +
-               '<div class="card-name">' + esc(s.name) + pinBadge + catTag + '</div>' +
+               '<div class="card-name">' + esc(s.name) + favIco + pinBadge + catTag + '</div>' +
                '<div class="card-acts">' +
                  '<button class="ico pin-btn" data-act="pin" aria-label="置顶">顶</button>' +
                  '<button class="ico' + (canUp ? '' : ' off') + '" data-act="up" aria-label="上移">↑</button>' +
@@ -983,7 +1008,9 @@
   });
 
   function matchCat(s){
-    return catFilter === '全部' || (s.cat || '签到') === catFilter;
+    if(catFilter === '全部') return true;
+    if(catFilter === '收藏') return !!s.fav;
+    return (s.cat || '签到') === catFilter;
   }
 
   function renderList(){
@@ -993,7 +1020,9 @@
     }
     var ordered = orderSites().filter(matchCat);
     if(!ordered.length){
-      list.innerHTML = '<div class="empty-block">这个分类下还没有站点<br>换个分类，或点下面「新增站点」加一个</div>';
+      list.innerHTML = catFilter === '收藏'
+        ? '<div class="empty-block">还没有收藏的站点<br>编辑站点里点「加入收藏」</div>'
+        : '<div class="empty-block">这个分类下还没有站点<br>换个分类，或点下面「新增站点」加一个</div>';
       return;
     }
     list.innerHTML = ordered.map(function(s, idx){
@@ -1233,13 +1262,15 @@
 
   /* ---------- 背景 ---------- */
   function applyBg(){
-    var root = document.documentElement;
+    var root = document.documentElement, layer = $('bgLayer');
     if(state.bg){
       root.classList.add('has-bg');
-      root.style.backgroundImage = 'url("' + state.bg + '")';
+      root.style.backgroundImage = '';
+      layer.style.backgroundImage = 'url("' + state.bg + '")';
     }else{
       root.classList.remove('has-bg');
       root.style.backgroundImage = '';
+      layer.style.backgroundImage = '';
     }
   }
 
@@ -1348,7 +1379,17 @@
 
   /* ---------- 新增 / 编辑 ---------- */
   var editor = $('editor'), edName = $('edName'), edFields = $('edFields'), edCats = $('edCats');
-  var draft = [], editingId = null, editCat = '签到';
+  var draft = [], editingId = null, editCat = '签到', editFav = false;
+
+  function paintFav(){
+    var b = $('edFav');
+    b.classList.toggle('on', editFav);
+    b.querySelector('span').textContent = editFav ? '已收藏' : '加入收藏';
+  }
+  $('edFav').addEventListener('click', function(){
+    editFav = !editFav;
+    paintFav();
+  });
 
   function modeText(type){
     if(type === 'link') return '点击跳转';
@@ -1376,8 +1417,9 @@
       var v = src[i] ? String(src[i].value || '') : '';
       return {label:f.label, type:f.type, value:v};
     });
-    editCat = site ? (site.cat || '签到') : (catFilter === '全部' ? '签到' : catFilter);
-    paintCats();
+    editCat = site ? (site.cat || '签到') : (CATS.indexOf(catFilter) > -1 ? catFilter : '签到');
+    editFav = site ? !!site.fav : false;
+    paintCats(); paintFav();
     edName.value = site ? site.name : '';
     $('edTitle').textContent = site ? '编辑站点' : '新增站点';
     renderFields();
@@ -1425,11 +1467,11 @@
     });
     if(editingId){
       state.sites.forEach(function(s){
-        if(s.id === editingId){ s.name = name; s.fields = fields; s.cat = editCat; }
+        if(s.id === editingId){ s.name = name; s.fields = fields; s.cat = editCat; s.fav = editFav; }
       });
       toast('已保存');
     }else{
-      state.sites.unshift({id:uid(), name:name, cat:editCat, pinned:false, fields:fields});
+      state.sites.unshift({id:uid(), name:name, cat:editCat, fav:editFav, pinned:false, fields:fields});
       toast('已添加');
     }
     save(); renderList(); closeEditor();
