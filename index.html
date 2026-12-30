@@ -503,6 +503,7 @@
   <div class="cats" id="cats">
     <button class="cat on" data-cat="全部">全部</button>
     <button class="cat" data-cat="签到">签到</button>
+    <button class="cat" data-cat="条件签到">条件签到</button>
     <button class="cat" data-cat="无签到">无签到</button>
   </div>
 
@@ -661,6 +662,7 @@
     <div class="fl-title">分类</div>
     <div class="seg" id="edCats">
       <button data-cat="签到">签到</button>
+      <button data-cat="条件签到">条件签到</button>
       <button data-cat="无签到">无签到</button>
     </div>
     <div class="fl-title">字段<span>固定五项，不用改</span></div>
@@ -787,7 +789,7 @@
     {label:'密钥', type:'copy', ph:'sk-...'},
     {label:'备注', type:'note', ph:'随便记点提示'}
   ];
-  var CATS = ['签到', '无签到'];
+  var CATS = ['签到', '条件签到', '无签到'];
 
   function defaultFields(){
     return FIXED.map(function(f){
@@ -819,7 +821,7 @@
       };
     });
     s.fields = fields;
-    if(s.cat !== '签到' && s.cat !== '无签到') s.cat = '签到';
+    if(CATS.indexOf(s.cat) < 0) s.cat = '签到';
     return s;
   }
 
