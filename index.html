@@ -175,6 +175,15 @@
     word-break:break-word;
   }
   .card-acts{display:flex;gap:0;flex:none;margin-left:2px;}
+  .cat-tag{
+    display:inline-block;vertical-align:2px;
+    margin-left:6px;padding:1px 7px;
+    font-size:10px;font-weight:500;line-height:1.6;
+    color:var(--sub);background:transparent;
+    border:1px solid var(--pink-line);
+    border-radius:999px;
+    pointer-events:none;user-select:none;
+  }
   .pin-badge{
     display:inline-block;vertical-align:2px;
     margin-left:6px;padding:2px 6px;
@@ -936,10 +945,11 @@
       : '';
 
     var pinBadge = s.pinned ? '<span class="pin-badge">置顶</span>' : '';
+    var catTag = '<span class="cat-tag">' + esc(s.cat || '签到') + '</span>';
 
     return '<div class="card" data-id="' + esc(s.id) + '">' +
              '<div class="card-top">' +
-               '<div class="card-name">' + esc(s.name) + pinBadge + '</div>' +
+               '<div class="card-name">' + esc(s.name) + pinBadge + catTag + '</div>' +
                '<div class="card-acts">' +
                  '<button class="ico pin-btn" data-act="pin" aria-label="置顶">顶</button>' +
                  '<button class="ico' + (canUp ? '' : ' off') + '" data-act="up" aria-label="上移">↑</button>' +
