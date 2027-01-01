@@ -315,6 +315,20 @@
   }
   .fab:active{transform:translateX(-50%) scale(.96);opacity:.9;}
 
+  /* ===== 刷新按钮（屏幕左侧） ===== */
+  .refresh-btn{
+    position:fixed;left:16px;
+    bottom:calc(20px + env(safe-area-inset-bottom));
+    width:48px;height:48px;border-radius:50%;
+    border:1px solid var(--pink-line);
+    background:rgba(255,255,255,.92);
+    color:var(--pink-deep);font-size:20px;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px rgba(74,58,66,.16);
+    cursor:pointer;padding:0;z-index:40;
+  }
+  .refresh-btn:active{transform:scale(.94);opacity:.86;}
+
   /* ===== 提示 ===== */
   .tip{
     position:fixed;left:50%;bottom:96px;
@@ -732,6 +746,7 @@
   <main class="list" id="list"></main>
 </div>
 
+<button class="refresh-btn" id="refreshBtn" aria-label="刷新页面">↻</button>
 <button class="fab" id="addBtn">＋ 新增站点</button>
 
 <div class="tip" id="tip"></div>
@@ -2228,6 +2243,11 @@
   });
 
   $('addBtn').addEventListener('click', function(){ openEditor(null); });
+  $('refreshBtn').addEventListener('click', function(){
+    save();
+    toast('正在刷新…');
+    setTimeout(function(){ location.reload(); }, 260);
+  });
   $('edCancel').addEventListener('click', closeEditor);
 
   $('edSave').addEventListener('click', function(){
