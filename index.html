@@ -139,6 +139,14 @@
     display:flex;align-items:center;justify-content:center;cursor:pointer;
   }
   .more-btn:active{background:var(--pink-line);transform:scale(.94);}
+  .docs-btn{
+    position:absolute;top:11px;left:11px;
+    flex:none;width:32px;height:32px;border-radius:50%;
+    border:0;background:var(--pink-soft);color:var(--pink-ink);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    padding:0;
+  }
+  .docs-btn:active{background:var(--pink-line);transform:scale(.94);}
 
   /* ===== 虚线分割线 ===== */
   .dash{
@@ -411,6 +419,87 @@
   .color-shades .s3{background:var(--pink-line);}
   .color-tip{font-size:11.5px;color:var(--hint);margin-top:10px;}
 
+  /* ===== 资料库 ===== */
+  .doc-cats{
+    flex:none;margin:2px auto 0;padding:6px 14px 0;
+    max-width:720px;width:100%;
+  }
+  .doc-search{
+    flex:none;padding:10px 14px 4px;max-width:720px;width:100%;margin:0 auto;
+  }
+  .doc-search input{
+    width:100%;border:1px solid var(--pink-line);background:#fff;
+    border-radius:999px;padding:10px 15px;font-size:14px;color:var(--ink);
+  }
+  .doc-search input:focus{border-color:var(--pink);}
+  .doc-list{display:flex;flex-direction:column;gap:10px;}
+  .doc-card{
+    background:rgba(255,255,255,var(--card-a));
+    border-radius:14px;padding:12px 14px;
+    box-shadow:0 2px 10px rgba(74,58,66,.09);cursor:pointer;
+  }
+  .doc-card:active{transform:scale(.995);}
+  .doc-top{display:flex;align-items:center;gap:8px;}
+  .doc-title{
+    flex:1;min-width:0;font-size:15px;font-weight:700;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .doc-kind{
+    flex:none;font-size:10px;line-height:1.6;padding:1px 8px;
+    border-radius:999px;border:1px solid var(--pink-line);color:var(--sub);
+  }
+  .doc-kind[data-k="人设"]{border-color:#e6a9bd;color:#b4637e;}
+  .doc-kind[data-k="指令"]{border-color:#b9c6e0;color:#5c7396;}
+  .doc-kind[data-k="世界书"]{border-color:#d3bfe0;color:#7d5f92;}
+  .doc-kind[data-k="其他"]{border-color:var(--pink-line);color:var(--hint);}
+  .doc-prev{
+    margin-top:6px;font-size:12.5px;line-height:1.6;color:var(--sub);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+    overflow:hidden;white-space:pre-wrap;word-break:break-word;
+  }
+  .doc-meta{margin-top:7px;font-size:11px;color:var(--hint);}
+  .doc-empty{
+    text-align:center;color:var(--hint);font-size:13px;line-height:1.9;
+    padding:50px 20px;
+  }
+
+  .doc-body{
+    flex:1;overflow:auto;-webkit-overflow-scrolling:touch;
+    padding:16px 16px calc(20px + env(safe-area-inset-bottom));
+    max-width:720px;width:100%;margin:0 auto;
+  }
+  .doc-text{
+    background:#fff;border-radius:14px;padding:15px 16px;
+    font-size:14px;line-height:1.85;color:var(--ink);
+    white-space:pre-wrap;word-break:break-word;
+    user-select:text;-webkit-user-select:text;
+    box-shadow:0 2px 10px rgba(74,58,66,.08);
+  }
+  .doc-acts{display:flex;gap:10px;margin-top:14px;}
+  .doc-acts button{
+    flex:1;height:46px;border-radius:12px;border:0;font-size:14.5px;
+    font-weight:600;cursor:pointer;font-family:inherit;
+  }
+  .doc-acts .main{background:var(--pink-deep);color:#fff;}
+  .doc-acts .sub{background:#fff;color:var(--pink-deep);border:1px solid var(--pink-line);}
+  .doc-acts .warn{background:#fff;color:#c04a5c;border:1px solid #f0cdd5;}
+  .doc-hint{font-size:11px;color:var(--hint);line-height:1.7;margin-top:12px;text-align:center;}
+
+  .kind-seg{display:flex;gap:8px;margin-bottom:14px;}
+  .kind-seg button{
+    flex:1;border:1px solid var(--pink-line);background:#fff;
+    color:var(--pink-ink);font-size:13px;font-weight:600;
+    padding:10px 0;border-radius:11px;cursor:pointer;font-family:inherit;
+  }
+  .kind-seg button.on{background:var(--pink-deep);border-color:var(--pink-deep);color:#fff;}
+  .doc-editor textarea{
+    width:100%;min-height:46vh;border:1px solid var(--pink-line);
+    background:#fff;border-radius:12px;padding:12px 13px;
+    font-size:14px;line-height:1.8;color:var(--ink);resize:vertical;
+  }
+  .doc-editor textarea:focus{border-color:var(--pink);}
+  .doc-count{font-size:11px;color:var(--hint);margin-top:8px;text-align:right;}
+
   /* ===== 编辑全屏 ===== */
   .sheet-full{
     position:fixed;inset:0;z-index:70;background:var(--plaid);
@@ -445,6 +534,7 @@
     font-size:15px;color:var(--ink);
   }
   .fl input:focus{border-color:var(--pink);}
+  .fl textarea{margin-top:7px;}
 
   .fl-title{
     display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
@@ -522,6 +612,13 @@
       <div class="nick ph" id="nickText">点 ⋯ 写个标题</div>
       <div class="sign ph" id="signText">点 ⋯ 写个性签名</div>
     </div>
+    <button class="docs-btn" id="docsBtn" aria-label="资料库">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" width="17.5" height="17.5">
+        <path d="M4 5.4h5.6a2 2 0 0 1 2 2V19a2 2 0 0 0-2-2H4z"/>
+        <path d="M20 5.4h-5.6a2 2 0 0 0-2 2V19a2 2 0 0 1 2-2H20z"/>
+      </svg>
+    </button>
     <button class="more-btn" id="moreBtn" aria-label="更多">⋯</button>
   </header>
 
@@ -675,6 +772,68 @@
       <button class="ghost" id="meCancel">取消</button>
       <button class="ok" id="meSave">保存</button>
     </div>
+  </div>
+</div>
+
+<!-- ===== 资料库列表 ===== -->
+<div class="sheet-full" id="docsPage" hidden>
+  <div class="ed-head">
+    <button class="txt-btn" id="docsBack">返回</button>
+    <b>资料库</b>
+    <button class="save-btn" id="docsNew">新增</button>
+  </div>
+  <div class="cats doc-cats" id="docCats">
+    <button class="cat on" data-dk="全部">全部</button>
+    <button class="cat" data-dk="人设">人设</button>
+    <button class="cat" data-dk="世界书">世界书</button>
+    <button class="cat" data-dk="指令">指令</button>
+    <button class="cat" data-dk="其他">其他</button>
+  </div>
+  <div class="doc-search"><input id="docsSearch" placeholder="搜索标题或内容"></div>
+  <div class="ed-body" style="padding-top:10px;">
+    <div class="doc-list" id="docList"></div>
+    <div class="doc-hint" id="docsHint"></div>
+  </div>
+</div>
+
+<!-- ===== 资料阅读 ===== -->
+<div class="sheet-full" id="docView" hidden>
+  <div class="ed-head">
+    <button class="txt-btn" id="docViewBack">返回</button>
+    <b id="docViewTitle">资料</b>
+    <button class="save-btn" id="docViewEdit">编辑</button>
+  </div>
+  <div class="doc-body">
+    <div class="doc-text" id="docViewText"></div>
+    <div class="doc-acts">
+      <button class="main" id="docCopy">复制全文</button>
+      <button class="warn" id="docDel">删除</button>
+    </div>
+    <div class="doc-hint">正文可以直接长按选中复制一段</div>
+  </div>
+</div>
+
+<!-- ===== 资料编辑 ===== -->
+<div class="sheet-full doc-editor" id="docEditor" hidden>
+  <div class="ed-head">
+    <button class="txt-btn" id="docCancel">取消</button>
+    <b id="docEdTitle">新增资料</b>
+    <button class="save-btn" id="docSave">保存</button>
+  </div>
+  <div class="ed-body">
+    <div class="kind-seg" id="docKinds">
+      <button data-k="人设">人设</button>
+      <button data-k="世界书">世界书</button>
+      <button data-k="指令">指令</button>
+      <button data-k="其他">其他</button>
+    </div>
+    <label class="fl">标题
+      <input id="docName" maxlength="40" placeholder="例如：某人物的角色设定">
+    </label>
+    <label class="fl">正文
+      <textarea id="docBody" placeholder="把人设、指令、世界书整段粘进来"></textarea>
+    </label>
+    <div class="doc-count" id="docCount">0 字</div>
   </div>
 </div>
 
@@ -864,6 +1023,7 @@
       color:'#ec7fa8',
       text:'#4a3a42',
       alpha:1,
+      docs:[],
       sites:[{
         id: uid(),
         name: 'DeepSeek',
@@ -895,13 +1055,18 @@
         alpha: (typeof d.alpha === 'number' ? d.alpha : 1),
         sites: (Array.isArray(d.sites) ? d.sites : []).map(function(s){
           return normalizeSite(Object.assign({cat:'签到'}, s));
-        })
+        }),
+        docs: normalizeDocs(d.docs)
       };
     }catch(e){ return null; }
   }
   function save(){
-    try{ localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch(e){ toast('本地空间不足，背景图小一点试试'); }
+    try{
+      var payload = {};
+      for(var k in state){ if(k !== 'docs') payload[k] = state[k]; }
+      localStorage.setItem(KEY, JSON.stringify(payload));
+    }
+    catch(e){ toast('本地存满了，换张小点的背景图试试'); }
   }
 
   /* ---------- 提示 ---------- */
@@ -1343,7 +1508,10 @@
   });
 
   function exportData(){
-    var blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+    var backup = {};
+    for(var k in state){ if(k !== 'docs') backup[k] = state[k]; }
+    backup.docs = DOCS;
+    var blob = new Blob([JSON.stringify(backup, null, 2)], {type:'application/json'});
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = '链接收藏备份.json';
@@ -1368,13 +1536,324 @@
           color: d.color || OLD_THEMES[d.theme] || DEFAULT_COLOR,
           text: d.text || DEFAULT_TEXT,
           alpha: (typeof d.alpha === 'number' ? d.alpha : 1),
-          sites: d.sites.map(function(s){ return normalizeSite(s); })
+          sites: d.sites.map(function(s){ return normalizeSite(s); }),
+          docs: normalizeDocs(d.docs)
         };
-        save(); applyAll(); toast('已导入 ' + d.sites.length + ' 个站点');
+        DOCS = normalizeDocs(state.docs);
+        if(docPlace === 'idb' && docDB) idbReset(DOCS);
+        else saveDocsFallback();
+        save(); applyAll();
+        var msg = '已导入 ' + state.sites.length + ' 个站点';
+        if(DOCS.length) msg += '、' + DOCS.length + ' 篇资料';
+        toast(msg);
       }catch(err){ toast('文件格式不对，导入失败'); }
     };
     reader.readAsText(file);
     e.target.value = '';
+  });
+
+  /* ---------- 资料库存储（IndexedDB，装不下就回落 localStorage） ---------- */
+  var DOCS = [];          // 内存里的全部资料
+  var docDB = null;       // IndexedDB 连接，null 表示不可用
+  var docPlace = 'ls';    // 'idb' 或 'ls'
+  var LS_DOCS = 'linkBoard.docs.v1';
+
+  function openDocDB(cb){
+    if(!window.indexedDB){ cb(null); return; }
+    var req, done = false;
+    try{ req = indexedDB.open('linkBoardDocs', 1); }catch(e){ cb(null); return; }
+    var timer = setTimeout(function(){ if(!done){ done = true; cb(null); } }, 2500);
+    req.onupgradeneeded = function(){
+      var db = req.result;
+      if(!db.objectStoreNames.contains('docs')) db.createObjectStore('docs', {keyPath:'id'});
+    };
+    req.onsuccess = function(){
+      clearTimeout(timer);
+      if(done) return;
+      done = true; cb(req.result);
+    };
+    req.onerror = function(){
+      clearTimeout(timer);
+      if(done) return;
+      done = true; cb(null);
+    };
+  }
+  function idbAll(db, cb){
+    try{
+      var g = db.transaction('docs','readonly').objectStore('docs').getAll();
+      g.onsuccess = function(){ cb(g.result || []); };
+      g.onerror = function(){ cb([]); };
+    }catch(e){ cb([]); }
+  }
+  function idbPut(doc){
+    if(docPlace !== 'idb' || !docDB) return false;
+    try{
+      docDB.transaction('docs','readwrite').objectStore('docs').put(doc);
+      return true;
+    }catch(e){ return false; }
+  }
+  function idbDel(id){
+    if(docPlace !== 'idb' || !docDB) return false;
+    try{
+      docDB.transaction('docs','readwrite').objectStore('docs').delete(id);
+      return true;
+    }catch(e){ return false; }
+  }
+  function idbReset(list){
+    if(!docDB) return;
+    try{
+      var tx = docDB.transaction('docs','readwrite');
+      var st = tx.objectStore('docs');
+      st.clear();
+      list.forEach(function(d){ st.put(d); });
+    }catch(e){}
+  }
+  function saveDocsFallback(){
+    try{ localStorage.setItem(LS_DOCS, JSON.stringify(DOCS)); }
+    catch(e){ toast('实在存不下了，先导出备份再删几篇'); }
+  }
+  function persistDoc(doc){
+    if(docPlace === 'idb' && docDB){ if(!idbPut(doc)) saveDocsFallback(); }
+    else saveDocsFallback();
+  }
+  function persistDel(id){
+    if(docPlace === 'idb' && docDB){ if(!idbDel(id)) saveDocsFallback(); }
+    else saveDocsFallback();
+  }
+  function loadDocs(cb){
+    var legacy = normalizeDocs(state.docs);
+    try{
+      var cached = localStorage.getItem(LS_DOCS);
+      if(cached){
+        var arr = JSON.parse(cached);
+        if(Array.isArray(arr) && arr.length) legacy = legacy.concat(normalizeDocs(arr));
+      }
+    }catch(e){}
+    openDocDB(function(db){
+      if(!db){
+        docPlace = 'ls';
+        DOCS = legacy;
+        saveDocsFallback();
+        cb();
+        return;
+      }
+      docDB = db; docPlace = 'idb';
+      idbAll(db, function(all){
+        all = normalizeDocs(all);
+        if(!all.length && legacy.length){
+          DOCS = legacy;
+          idbReset(legacy);
+        }else if(legacy.length){
+          // 合并旧数据里 IDB 还没有的
+          var have = {};
+          all.forEach(function(d){ have[d.id] = 1; });
+          var extra = legacy.filter(function(d){ return !have[d.id]; });
+          DOCS = all.concat(extra);
+          if(extra.length) idbReset(DOCS);
+        }else{
+          DOCS = all;
+        }
+        cb();
+      });
+    });
+  }
+
+  /* ---------- 资料库 ---------- */
+  var KINDS = ['人设', '指令', '世界书', '其他'];
+  var docsPage = $('docsPage'), docView = $('docView'), docEditor = $('docEditor');
+  var docList = $('docList'), docQuery = '', docKindFilter = '全部';
+  var viewingDoc = null, editingDoc = null, editKind = '人设', docDraftOpen = false;
+
+  function normalizeDocs(arr){
+    if(!Array.isArray(arr)) return [];
+    return arr.filter(function(d){ return d && typeof d === 'object'; })
+      .map(function(d){
+        return {
+          id: d.id || uid(),
+          kind: KINDS.indexOf(d.kind) > -1 ? d.kind : '其他',
+          title: String(d.title || ''),
+          body: String(d.body || d.content || ''),
+          upd: Number(d.upd) || Date.now()
+        };
+      });
+  }
+
+  function fmtDate(ts){
+    var d = new Date(ts || Date.now());
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+
+  function docFiltered(){
+    var q = docQuery.trim().toLowerCase();
+    var arr = DOCS.slice().sort(function(a, b){ return (b.upd || 0) - (a.upd || 0); });
+    if(docKindFilter !== '全部'){
+      arr = arr.filter(function(d){ return d.kind === docKindFilter; });
+    }
+    if(!q) return arr;
+    return arr.filter(function(d){
+      return (d.title || '').toLowerCase().indexOf(q) > -1 ||
+             (d.body || '').toLowerCase().indexOf(q) > -1;
+    });
+  }
+
+  $('docCats').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dk]');
+    if(!b) return;
+    docKindFilter = b.getAttribute('data-dk');
+    [].forEach.call(this.querySelectorAll('.cat'), function(x){
+      x.classList.toggle('on', x.getAttribute('data-dk') === docKindFilter);
+    });
+    renderDocs();
+  });
+
+  function renderDocs(){
+    var arr = docFiltered();
+    if(!arr.length){
+      docList.innerHTML = '<div class="doc-empty">' +
+        (DOCS.length ? '这个筛选下没有资料<br>换个分类或清空搜索试试'
+                     : '还没有资料<br>点右上角「新增」把人设、指令或世界书存进来') +
+        '</div>';
+    }else{
+      docList.innerHTML = arr.map(function(d){
+        var prev = String(d.body || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        return '<div class="doc-card" data-id="' + esc(d.id) + '">' +
+                 '<div class="doc-top">' +
+                   '<div class="doc-title">' + esc(d.title || '未命名') + '</div>' +
+                   '<span class="doc-kind" data-k="' + esc(d.kind) + '">' + esc(d.kind) + '</span>' +
+                 '</div>' +
+                 (prev ? '<div class="doc-prev">' + esc(prev) + '</div>' : '') +
+                 '<div class="doc-meta">' + String(d.body || '').length + ' 字 · ' + fmtDate(d.upd) + '</div>' +
+               '</div>';
+      }).join('');
+    }
+    paintDocsHint();
+  }
+
+  function paintDocsHint(){
+    if(!DOCS.length){ $('docsHint').textContent = ''; return; }
+    var chars = DOCS.reduce(function(n, d){ return n + String(d.body || '').length; }, 0);
+    var txt = '共 ' + DOCS.length + ' 篇 · ' + chars + ' 字';
+    $('docsHint').textContent = txt + (docPlace === 'idb' ? '' : ' · 当前用备用存储，容量较小');
+    if(navigator.storage && navigator.storage.estimate){
+      navigator.storage.estimate().then(function(e){
+        if(!e || !e.quota) return;
+        var used = (e.usage || 0) / 1048576;
+        var total = e.quota / 1048576;
+        var fmt = function(n){ return n >= 1024 ? (n / 1024).toFixed(1) + ' GB' : n.toFixed(0) + ' MB'; };
+        $('docsHint').textContent = txt + ' · 已用 ' + (used < 0.1 ? '<0.1' : used.toFixed(1)) + ' MB，上限约 ' + fmt(total);
+      }).catch(function(){});
+    }
+  }
+
+  function openDocs(){
+    renderDocs();
+    docsPage.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function closeDocs(){
+    docsPage.hidden = true;
+    document.body.style.overflow = '';
+  }
+  $('docsBack').addEventListener('click', closeDocs);
+  $('docsBtn').addEventListener('click', openDocs);
+  $('docsSearch').addEventListener('input', function(){
+    docQuery = this.value;
+    renderDocs();
+  });
+  $('docsNew').addEventListener('click', function(){ openDocEditor(null); });
+
+  docList.addEventListener('click', function(e){
+    var c = e.target.closest('.doc-card');
+    if(!c) return;
+    var d = DOCS.filter(function(x){ return x.id === c.getAttribute('data-id'); })[0];
+    if(d) openDocView(d);
+  });
+
+  function openDocView(d){
+    viewingDoc = d;
+    $('docViewTitle').textContent = d.title || '未命名';
+    $('docViewText').textContent = d.body || '（这篇是空的）';
+    docView.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  $('docViewBack').addEventListener('click', function(){
+    docView.hidden = true;
+    renderDocs();
+  });
+  $('docViewEdit').addEventListener('click', function(){
+    if(!viewingDoc) return;
+    docView.hidden = true;
+    openDocEditor(viewingDoc);
+  });
+  $('docCopy').addEventListener('click', function(){
+    if(!viewingDoc) return;
+    copyText(viewingDoc.body || '', viewingDoc.title || '资料');
+  });
+  $('docDel').addEventListener('click', function(){
+    if(!viewingDoc) return;
+    if(!confirm('删除「' + (viewingDoc.title || '未命名') + '」？删了就找不回来了')) return;
+    DOCS = DOCS.filter(function(x){ return x.id !== viewingDoc.id; });
+    persistDel(viewingDoc.id);
+    viewingDoc = null;
+    docView.hidden = true;
+    renderDocs();
+    toast('已删除');
+  });
+
+  function paintKinds(){
+    [].forEach.call($('docKinds').querySelectorAll('button'), function(b){
+      b.classList.toggle('on', b.getAttribute('data-k') === editKind);
+    });
+  }
+  $('docKinds').addEventListener('click', function(e){
+    var b = e.target.closest('[data-k]');
+    if(!b) return;
+    editKind = b.getAttribute('data-k');
+    paintKinds();
+  });
+
+  function refreshDocCount(){
+    $('docCount').textContent = String($('docBody').value || '').length + ' 字';
+  }
+  $('docBody').addEventListener('input', refreshDocCount);
+
+  function openDocEditor(d){
+    editingDoc = d || null;
+    editKind = d ? d.kind : '人设';
+    $('docName').value = d ? (d.title || '') : '';
+    $('docBody').value = d ? (d.body || '') : '';
+    $('docEdTitle').textContent = d ? '编辑资料' : '新增资料';
+    paintKinds();
+    refreshDocCount();
+    docEditor.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if(!d) setTimeout(function(){ $('docName').focus(); }, 120);
+  }
+  $('docCancel').addEventListener('click', function(){
+    docEditor.hidden = true;
+    renderDocs();
+  });
+  $('docSave').addEventListener('click', function(){
+    var title = $('docName').value.trim();
+    var body = $('docBody').value;
+    if(!title) title = body.trim().slice(0, 20) || '未命名';
+    if(!body.trim() && !$('docName').value.trim()){ toast('标题和正文至少填一个'); $('docName').focus(); return; }
+    if(editingDoc){
+      editingDoc.title = title;
+      editingDoc.body = body;
+      editingDoc.kind = editKind;
+      editingDoc.upd = Date.now();
+      persistDoc(editingDoc);
+      toast('已保存');
+    }else{
+      var made = {id:uid(), kind:editKind, title:title, body:body, upd:Date.now()};
+      DOCS.unshift(made);
+      persistDoc(made);
+      toast('已存好');
+    }
+    save();
+    docEditor.hidden = true;
+    renderDocs();
   });
 
   /* ---------- 新增 / 编辑 ---------- */
@@ -1494,8 +1973,13 @@
   }
 
   state = load() || sampleData();
-  save();
+  state.docs = normalizeDocs(state.docs);
   applyAll();
+  loadDocs(function(){
+    try{ localStorage.removeItem(LS_DOCS); }catch(e){}
+    save();
+    renderDocs();
+  });
 })();
 </script>
 </body>
