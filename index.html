@@ -534,6 +534,52 @@
   .doc-editor textarea:focus{border-color:var(--pink);}
   .doc-count{font-size:11px;color:var(--hint);margin-top:8px;text-align:right;}
 
+  /* 人设里的 char / user 名字 */
+  .name-block{margin:-2px 0 16px;}
+  .name-block[hidden]{display:none;}
+  .name-head{display:flex;align-items:baseline;gap:8px;font-size:12.5px;color:var(--sub);margin-bottom:8px;}
+  .name-head span{font-size:11.5px;color:var(--hint);}
+  .name-row{
+    display:flex;align-items:center;gap:8px;margin-bottom:8px;
+    background:#fff;border:1px solid var(--pink-line);border-radius:12px;
+    padding:8px 9px;
+  }
+  .role-btn{
+    flex:none;width:56px;border:0;border-radius:8px;
+    font-size:11.5px;font-weight:700;letter-spacing:.3px;
+    padding:7px 0;cursor:pointer;font-family:inherit;
+    background:var(--pink-deep);color:#fff;
+  }
+  .role-btn.user{background:var(--pink-soft);color:var(--pink-ink);}
+  .name-in{
+    flex:1;min-width:0;border:0;background:transparent;
+    font-size:14px;color:var(--ink);padding:2px 2px;
+  }
+  .name-in::placeholder{color:var(--hint);}
+  .name-del{
+    flex:none;width:26px;height:26px;border:0;border-radius:7px;
+    background:transparent;color:#d8b2c1;font-size:12px;cursor:pointer;
+  }
+  .name-del:active{background:var(--pink-soft);color:#d9537c;}
+  .add-name{
+    width:100%;border:1.5px dashed var(--pink-deep);background:rgba(255,255,255,.55);
+    color:var(--pink-deep);font-size:13px;font-weight:600;
+    padding:10px;border-radius:11px;cursor:pointer;font-family:inherit;
+  }
+  .add-name:active{background:#fff;}
+
+  /* 卡片上的名字标签 */
+  .doc-names{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+  .doc-name-tag{
+    font-size:10.5px;line-height:1.7;padding:0 7px;border-radius:999px;
+    border:1px solid var(--pink-line);color:var(--pink-ink);
+    background:var(--pink-soft);
+  }
+  .doc-name-tag[data-r="user"]{
+    background:transparent;color:var(--sub);
+  }
+  .doc-name-tag.more{background:transparent;border-color:transparent;color:var(--hint);padding:0 2px;}
+
   /* ===== 编辑全屏 ===== */
   .sheet-full{
     position:fixed;inset:0;z-index:70;background:var(--plaid);
@@ -847,7 +893,7 @@
     <button class="cat" data-dk="指令">指令</button>
     <button class="cat" data-dk="其他">其他</button>
   </div>
-  <div class="doc-search"><input id="docsSearch" placeholder="搜索标题或内容"></div>
+  <div class="doc-search"><input id="docsSearch" placeholder="搜索标题、内容或角色名"></div>
   <div class="ed-body" style="padding-top:10px;">
     <div class="doc-list" id="docList"></div>
     <div class="doc-hint" id="docsHint"></div>
@@ -888,6 +934,11 @@
     <label class="fl">标题
       <input id="docName" maxlength="40" placeholder="例如：某人物的角色设定">
     </label>
+    <div class="name-block" id="nameBlock" hidden>
+      <div class="name-head">名字<span>人设专属：char 是角色，user 是你（可多个）</span></div>
+      <div id="nameRows"></div>
+      <button class="add-name" id="addName">＋ 添加名字</button>
+    </div>
     <label class="fl">正文
       <textarea id="docBody" placeholder="把人设、指令、世界书整段粘进来"></textarea>
     </label>
@@ -1806,7 +1857,57 @@
   var KINDS = ['人设', '指令', '世界书', '其他'];
   var docsPage = $('docsPage'), docView = $('docView'), docEditor = $('docEditor');
   var docList = $('docList'), docQuery = '', docKindFilter = '全部';
-  var viewingDoc = null, editingDoc = null, editKind = '人设', docDraftOpen = false;
+  var viewingDoc = null, editingDoc = null, editKind = '人设', editNames = [];
+
+  function nameBlockOn(){
+    $('nameBlock').hidden = (editKind !== '人设');
+  }
+  function renderNames(){
+    var box = $('nameRows');
+    if(!editNames.length){
+      box.innerHTML = '<div style="font-size:12px;color:var(--hint);padding:2px 2px 9px;">还没有名字，点下面加一个</div>';
+      return;
+    }
+    box.innerHTML = editNames.map(function(n, i){
+      return '<div class="name-row" data-i="' + i + '">' +
+               '<button class="role-btn' + (n.role === 'user' ? ' user' : '') + '" data-role="' + i + '">' +
+                 (n.role === 'user' ? 'user' : 'char') +
+               '</button>' +
+               '<input class="name-in" data-ni="' + i + '" maxlength="24" value="' + esc(n.name) + '" placeholder="' +
+                 (n.role === 'user' ? '你的名字' : '角色名字') + '">' +
+               '<button class="name-del" data-nd="' + i + '">✕</button>' +
+             '</div>';
+    }).join('');
+  }
+  $('nameRows').addEventListener('input', function(e){
+    var el = e.target.closest('.name-in');
+    if(!el) return;
+    var i = Number(el.getAttribute('data-ni'));
+    if(editNames[i]) editNames[i].name = el.value;
+  });
+  $('nameRows').addEventListener('click', function(e){
+    var r = e.target.closest('[data-role]');
+    if(r){
+      var i = Number(r.getAttribute('data-role'));
+      if(editNames[i]){ editNames[i].role = editNames[i].role === 'user' ? 'char' : 'user'; renderNames(); }
+      return;
+    }
+    var d = e.target.closest('[data-nd]');
+    if(d){
+      editNames.splice(Number(d.getAttribute('data-nd')), 1);
+      renderNames();
+    }
+  });
+  $('addName').addEventListener('click', function(){
+    var hasChar = editNames.some(function(n){ return n.role === 'char'; });
+    var hasUser = editNames.some(function(n){ return n.role === 'user'; });
+    var role = !hasChar ? 'char' : (!hasUser ? 'user' : 'char');
+    editNames.push({role: role, name: ''});
+    renderNames();
+    var ins = $('nameRows').querySelectorAll('.name-in');
+    var last = ins[ins.length - 1];
+    if(last) last.focus();
+  });
 
   function normalizeDocs(arr){
     if(!Array.isArray(arr)) return [];
@@ -1817,6 +1918,11 @@
           kind: KINDS.indexOf(d.kind) > -1 ? d.kind : '其他',
           title: String(d.title || ''),
           body: String(d.body || d.content || ''),
+          names: Array.isArray(d.names) ? d.names.filter(function(n){
+            return n && String(n.name || '').trim();
+          }).map(function(n){
+            return {role: n.role === 'user' ? 'user' : 'char', name: String(n.name || '').trim()};
+          }) : [],
           upd: Number(d.upd) || Date.now()
         };
       });
@@ -1835,8 +1941,11 @@
     }
     if(!q) return arr;
     return arr.filter(function(d){
-      return (d.title || '').toLowerCase().indexOf(q) > -1 ||
-             (d.body || '').toLowerCase().indexOf(q) > -1;
+      if((d.title || '').toLowerCase().indexOf(q) > -1) return true;
+      if((d.body || '').toLowerCase().indexOf(q) > -1) return true;
+      return (d.names || []).some(function(n){
+        return String(n.name || '').toLowerCase().indexOf(q) > -1;
+      });
     });
   }
 
@@ -1865,6 +1974,12 @@
                    '<div class="doc-title">' + esc(d.title || '未命名') + '</div>' +
                    '<span class="doc-kind" data-k="' + esc(d.kind) + '">' + esc(d.kind) + '</span>' +
                  '</div>' +
+                 (((d.names || []).length)
+                   ? '<div class="doc-names">' + d.names.slice(0, 4).map(function(n){
+                       return '<span class="doc-name-tag" data-r="' + esc(n.role) + '">' + esc(n.role) + ' · ' + esc(n.name) + '</span>';
+                     }).join('') +
+                     (d.names.length > 4 ? '<span class="doc-name-tag more">+' + (d.names.length - 4) + '</span>' : '') + '</div>'
+                   : '') +
                  (prev ? '<div class="doc-prev">' + esc(prev) + '</div>' : '') +
                  '<div class="doc-meta">' + String(d.body || '').length + ' 字 · ' + fmtDate(d.upd) + '</div>' +
                '</div>';
@@ -1953,7 +2068,7 @@
     var b = e.target.closest('[data-k]');
     if(!b) return;
     editKind = b.getAttribute('data-k');
-    paintKinds();
+    paintKinds(); nameBlockOn();
   });
 
   function refreshDocCount(){
@@ -1964,6 +2079,10 @@
   function openDocEditor(d){
     editingDoc = d || null;
     editKind = d ? d.kind : '人设';
+    editNames = d && Array.isArray(d.names)
+      ? d.names.map(function(n){ return {role: n.role === 'user' ? 'user' : 'char', name: String(n.name || '')}; })
+      : [];
+    renderNames(); nameBlockOn();
     $('docName').value = d ? (d.title || '') : '';
     $('docBody').value = d ? (d.body || '') : '';
     $('docEdTitle').textContent = d ? '编辑资料' : '新增资料';
@@ -1982,15 +2101,20 @@
     var body = $('docBody').value;
     if(!title) title = body.trim().slice(0, 20) || '未命名';
     if(!body.trim() && !$('docName').value.trim()){ toast('标题和正文至少填一个'); $('docName').focus(); return; }
+    var names = editKind === '人设'
+      ? editNames.filter(function(n){ return String(n.name || '').trim(); })
+          .map(function(n){ return {role: n.role === 'user' ? 'user' : 'char', name: String(n.name || '').trim()}; })
+      : [];
     if(editingDoc){
       editingDoc.title = title;
       editingDoc.body = body;
       editingDoc.kind = editKind;
+      editingDoc.names = names;
       editingDoc.upd = Date.now();
       persistDoc(editingDoc);
       toast('已保存');
     }else{
-      var made = {id:uid(), kind:editKind, title:title, body:body, upd:Date.now()};
+      var made = {id:uid(), kind:editKind, title:title, body:body, names:names, upd:Date.now()};
       DOCS.unshift(made);
       persistDoc(made);
       toast('已存好');
