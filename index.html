@@ -486,6 +486,14 @@
   .doc-kind[data-k="指令"]{border-color:#b9c6e0;color:#5c7396;}
   .doc-kind[data-k="世界书"]{border-color:#d3bfe0;color:#7d5f92;}
   .doc-kind[data-k="其他"]{border-color:var(--pink-line);color:var(--hint);}
+  .doc-pin{
+    flex:none;width:26px;height:24px;border-radius:7px;border:0;
+    background:transparent;color:var(--pink-deep);opacity:.5;
+    font-size:11px;font-weight:600;letter-spacing:0;
+    font-family:inherit;padding:0;cursor:pointer;
+  }
+  .doc-pin:active{background:var(--pink-soft);opacity:1;}
+  .doc-top .pin-badge{flex:none;margin-left:0;}
   .doc-prev{
     margin-top:6px;font-size:12.5px;line-height:1.6;color:var(--sub);
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
@@ -1918,6 +1926,7 @@
           kind: KINDS.indexOf(d.kind) > -1 ? d.kind : '其他',
           title: String(d.title || ''),
           body: String(d.body || d.content || ''),
+          pinned: !!d.pinned,
           names: Array.isArray(d.names) ? d.names.filter(function(n){
             return n && String(n.name || '').trim();
           }).map(function(n){
@@ -1935,7 +1944,10 @@
 
   function docFiltered(){
     var q = docQuery.trim().toLowerCase();
-    var arr = DOCS.slice().sort(function(a, b){ return (b.upd || 0) - (a.upd || 0); });
+    var arr = DOCS.slice().sort(function(a, b){
+      if(!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+      return (b.upd || 0) - (a.upd || 0);
+    });
     if(docKindFilter !== '全部'){
       arr = arr.filter(function(d){ return d.kind === docKindFilter; });
     }
@@ -1972,7 +1984,9 @@
         return '<div class="doc-card" data-id="' + esc(d.id) + '">' +
                  '<div class="doc-top">' +
                    '<div class="doc-title">' + esc(d.title || '未命名') + '</div>' +
+                   (d.pinned ? '<span class="pin-badge">置顶</span>' : '') +
                    '<span class="doc-kind" data-k="' + esc(d.kind) + '">' + esc(d.kind) + '</span>' +
+                   '<button class="doc-pin" data-pin="' + esc(d.id) + '" aria-label="置顶">顶</button>' +
                  '</div>' +
                  (((d.names || []).length)
                    ? '<div class="doc-names">' + d.names.slice(0, 4).map(function(n){
@@ -2022,6 +2036,17 @@
   $('docsNew').addEventListener('click', function(){ openDocEditor(null); });
 
   docList.addEventListener('click', function(e){
+    var pb = e.target.closest('.doc-pin');
+    if(pb){
+      var pid = pb.getAttribute('data-pin');
+      var pd = DOCS.filter(function(x){ return x.id === pid; })[0];
+      if(!pd) return;
+      pd.pinned = !pd.pinned;
+      persistDoc(pd);
+      renderDocs();
+      toast(pd.pinned ? '已置顶' : '已取消置顶');
+      return;
+    }
     var c = e.target.closest('.doc-card');
     if(!c) return;
     var d = DOCS.filter(function(x){ return x.id === c.getAttribute('data-id'); })[0];
@@ -2114,7 +2139,7 @@
       persistDoc(editingDoc);
       toast('已保存');
     }else{
-      var made = {id:uid(), kind:editKind, title:title, body:body, names:names, upd:Date.now()};
+      var made = {id:uid(), kind:editKind, title:title, body:body, names:names, pinned:false, upd:Date.now()};
       DOCS.unshift(made);
       persistDoc(made);
       toast('已存好');
