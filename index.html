@@ -155,8 +155,9 @@
     margin:16px 4px 18px;
   }
 
-  /* ===== 主页搜索 ===== */
-  .site-search{margin:0 0 12px;}
+  /* ===== 主页搜索 + 排序 ===== */
+  .site-tools{display:flex;gap:8px;align-items:center;margin:0 0 12px;}
+  .site-search{flex:1;min-width:0;}
   .site-search input{
     width:100%;border:1px solid var(--pink-line);
     background:rgba(255,255,255,var(--card-a));
@@ -165,6 +166,28 @@
   }
   .site-search input:focus{border-color:var(--pink);background:#fff;}
   .site-search input::placeholder{color:var(--hint);}
+  .sort-btn{
+    flex:none;width:40px;height:38px;border-radius:999px;
+    border:1px solid var(--pink-line);
+    background:rgba(255,255,255,var(--card-a));
+    color:var(--pink-ink);font-size:15px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-family:inherit;
+  }
+  .sort-btn.on{background:var(--pink-deep);border-color:var(--pink-deep);color:#fff;}
+  .sort-btn:active{transform:scale(.94);}
+
+  .sort-opt{
+    width:100%;display:flex;align-items:center;gap:8px;
+    border:0;background:transparent;text-align:left;
+    padding:13px 6px;font-size:14.5px;color:var(--ink);cursor:pointer;
+    font-family:inherit;
+  }
+  .sort-opt + .sort-opt{border-top:1px solid var(--pink-line);}
+  .sort-opt.on{color:var(--pink-deep);font-weight:600;}
+  .sort-opt .tick{margin-left:auto;font-size:13px;color:var(--pink-deep);display:none;}
+  .sort-opt.on .tick{display:inline;}
+  .sort-note{font-size:11px;color:var(--hint);line-height:1.7;margin-top:10px;}
 
   /* ===== 分类筛选 ===== */
   .cats{
@@ -646,7 +669,10 @@
   </div>
 
   <!-- ===== 搜索 ===== -->
-  <div class="site-search"><input id="siteSearch" placeholder="搜索站点名称、URL 或备注"></div>
+  <div class="site-tools">
+    <div class="site-search"><input id="siteSearch" placeholder="搜索站点名称、URL 或备注"></div>
+    <button class="sort-btn" id="sortBtn" aria-label="排序">⇅</button>
+  </div>
 
   <!-- ===== 主要内容 ===== -->
   <main class="list" id="list"></main>
@@ -785,6 +811,24 @@
     <div class="dlg-row">
       <button class="ghost" id="meCancel">取消</button>
       <button class="ok" id="meSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 排序 ===== -->
+<div class="mask center" id="sortMask" hidden>
+  <div class="dialog">
+    <h3>排序方式</h3>
+    <div id="sortOpts">
+      <button class="sort-opt" data-sort="manual"><span>默认顺序（置顶优先，可上下移动）</span><span class="tick">✓</span></button>
+      <button class="sort-opt" data-sort="count-desc"><span>可用次数 从多到少</span><span class="tick">✓</span></button>
+      <button class="sort-opt" data-sort="count-asc"><span>可用次数 从少到多</span><span class="tick">✓</span></button>
+      <button class="sort-opt" data-sort="name-asc"><span>名称 A → Z</span><span class="tick">✓</span></button>
+      <button class="sort-opt" data-sort="name-desc"><span>名称 Z → A</span><span class="tick">✓</span></button>
+    </div>
+    <div class="sort-note">选排序方式时会暂时忽略置顶，切回默认顺序就能继续手动调位置</div>
+    <div class="dlg-row">
+      <button class="ghost" id="sortClose">关闭</button>
     </div>
   </div>
 </div>
@@ -1067,6 +1111,7 @@
         color: d.color || OLD_THEMES[d.theme] || DEFAULT_COLOR,
         text: d.text || DEFAULT_TEXT,
         alpha: (typeof d.alpha === 'number' ? d.alpha : 1),
+        sort: SORT_MODES.indexOf(d.sort) > -1 ? d.sort : 'manual',
         sites: (Array.isArray(d.sites) ? d.sites : []).map(function(s){
           return normalizeSite(Object.assign({cat:'签到'}, s));
         }),
@@ -1208,6 +1253,57 @@
   }
 
   var siteQuery = '';
+
+  var SORT_MODES = ['manual','count-desc','count-asc','name-asc','name-desc'];
+  var sortMode = 'manual';
+
+  function countOf(s){
+    var f = (s.fields || []).filter(function(x){ return x && x.label === '可用次数'; })[0];
+    var v = parseFloat(String(f ? f.value : '').replace(/[^0-9.\-]/g, ''));
+    return isNaN(v) ? null : v;
+  }
+  function sortSites(arr){
+    var a = arr.slice();
+    if(sortMode === 'count-desc' || sortMode === 'count-asc'){
+      var dir = sortMode === 'count-desc' ? -1 : 1;
+      a.sort(function(x, y){
+        var vx = countOf(x), vy = countOf(y);
+        if(vx === null && vy === null) return 0;
+        if(vx === null) return 1;
+        if(vy === null) return -1;
+        return (vx - vy) * dir;
+      });
+    }else if(sortMode === 'name-asc' || sortMode === 'name-desc'){
+      var d = sortMode === 'name-desc' ? -1 : 1;
+      a.sort(function(x, y){
+        return String(x.name || '').localeCompare(String(y.name || ''), 'zh') * d;
+      });
+    }
+    return a;
+  }
+  function paintSortBtn(){
+    $('sortBtn').classList.toggle('on', sortMode !== 'manual');
+    [].forEach.call($('sortOpts').querySelectorAll('.sort-opt'), function(b){
+      b.classList.toggle('on', b.getAttribute('data-sort') === sortMode);
+    });
+  }
+  $('sortBtn').addEventListener('click', function(){
+    paintSortBtn();
+    $('sortMask').hidden = false;
+  });
+  $('sortOpts').addEventListener('click', function(e){
+    var b = e.target.closest('[data-sort]');
+    if(!b) return;
+    sortMode = b.getAttribute('data-sort');
+    state.sort = sortMode;
+    save(); paintSortBtn(); renderList();
+    $('sortMask').hidden = true;
+  });
+  $('sortClose').addEventListener('click', function(){ $('sortMask').hidden = true; });
+  $('sortMask').addEventListener('click', function(e){
+    if(e.target === $('sortMask')) $('sortMask').hidden = true;
+  });
+
   function matchQuery(s){
     var q = siteQuery.trim().toLowerCase();
     if(!q) return true;
@@ -1222,7 +1318,7 @@
       list.innerHTML = '<div class="empty-block">还没有站点<br>点下面的「新增站点」记下第一个</div>';
       return;
     }
-    var ordered = orderSites().filter(matchCat).filter(matchQuery);
+    var ordered = sortSites(orderSites()).filter(matchCat).filter(matchQuery);
     if(!ordered.length){
       if(siteQuery.trim()){
         list.innerHTML = '<div class="empty-block">没找到匹配的站点<br>换个词，或者清空搜索</div>';
@@ -1233,10 +1329,11 @@
       }
       return;
     }
+    var manual = (sortMode === 'manual');
     list.innerHTML = ordered.map(function(s, idx){
       var prev = ordered[idx - 1], next = ordered[idx + 1];
-      var canUp = !!(prev && !!prev.pinned === !!s.pinned);
-      var canDown = !!(next && !!next.pinned === !!s.pinned);
+      var canUp = manual && !!(prev && !!prev.pinned === !!s.pinned);
+      var canDown = manual && !!(next && !!next.pinned === !!s.pinned);
       return cardHTML(s, canUp, canDown);
     }).join('');
   }
@@ -1292,6 +1389,10 @@
   }
 
   function moveSite(site, dir){
+    if(sortMode !== 'manual'){
+      toast('排序模式下位置由规则决定，切回默认顺序再调');
+      return;
+    }
     var ordered = orderSites();
     var i = ordered.indexOf(site);
     var j = i + dir;
@@ -2018,6 +2119,7 @@
 
   state = load() || sampleData();
   state.docs = normalizeDocs(state.docs);
+  if(SORT_MODES.indexOf(state.sort) > -1) sortMode = state.sort;
   applyAll();
   loadDocs(function(){
     try{ localStorage.removeItem(LS_DOCS); }catch(e){}
