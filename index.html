@@ -155,6 +155,17 @@
     margin:16px 4px 18px;
   }
 
+  /* ===== 主页搜索 ===== */
+  .site-search{margin:0 0 12px;}
+  .site-search input{
+    width:100%;border:1px solid var(--pink-line);
+    background:rgba(255,255,255,var(--card-a));
+    border-radius:999px;padding:10px 16px;
+    font-size:14px;color:var(--ink);
+  }
+  .site-search input:focus{border-color:var(--pink);background:#fff;}
+  .site-search input::placeholder{color:var(--hint);}
+
   /* ===== 分类筛选 ===== */
   .cats{
     display:flex;gap:8px;margin:-6px 0 14px;
@@ -633,6 +644,9 @@
     <button class="cat" data-cat="条件签到">条件签到</button>
     <button class="cat" data-cat="无签到">无签到</button>
   </div>
+
+  <!-- ===== 搜索 ===== -->
+  <div class="site-search"><input id="siteSearch" placeholder="搜索站点名称、URL 或备注"></div>
 
   <!-- ===== 主要内容 ===== -->
   <main class="list" id="list"></main>
@@ -1162,6 +1176,21 @@
 
   var catFilter = '全部';
 
+  function resetSiteFilters(){
+    if(!siteQuery && catFilter === '全部') return;
+    siteQuery = '';
+    $('siteSearch').value = '';
+    catFilter = '全部';
+    [].forEach.call($('cats').querySelectorAll('.cat'), function(x){
+      x.classList.toggle('on', x.getAttribute('data-cat') === '全部');
+    });
+  }
+
+  $('siteSearch').addEventListener('input', function(){
+    siteQuery = this.value;
+    renderList();
+  });
+
   $('cats').addEventListener('click', function(e){
     var b = e.target.closest('[data-cat]');
     if(!b) return;
@@ -1178,16 +1207,30 @@
     return (s.cat || '签到') === catFilter;
   }
 
+  var siteQuery = '';
+  function matchQuery(s){
+    var q = siteQuery.trim().toLowerCase();
+    if(!q) return true;
+    if(String(s.name || '').toLowerCase().indexOf(q) > -1) return true;
+    return (s.fields || []).some(function(f){
+      return String(f.value || '').toLowerCase().indexOf(q) > -1;
+    });
+  }
+
   function renderList(){
     if(!state.sites.length){
       list.innerHTML = '<div class="empty-block">还没有站点<br>点下面的「新增站点」记下第一个</div>';
       return;
     }
-    var ordered = orderSites().filter(matchCat);
+    var ordered = orderSites().filter(matchCat).filter(matchQuery);
     if(!ordered.length){
-      list.innerHTML = catFilter === '收藏'
-        ? '<div class="empty-block">还没有收藏的站点<br>编辑站点里点「加入收藏」</div>'
-        : '<div class="empty-block">这个分类下还没有站点<br>换个分类，或点下面「新增站点」加一个</div>';
+      if(siteQuery.trim()){
+        list.innerHTML = '<div class="empty-block">没找到匹配的站点<br>换个词，或者清空搜索</div>';
+      }else if(catFilter === '收藏'){
+        list.innerHTML = '<div class="empty-block">还没有收藏的站点<br>编辑站点里点「加入收藏」</div>';
+      }else{
+        list.innerHTML = '<div class="empty-block">这个分类下还没有站点<br>换个分类，或点下面「新增站点」加一个</div>';
+      }
       return;
     }
     list.innerHTML = ordered.map(function(s, idx){
@@ -1953,6 +1996,7 @@
       state.sites.unshift({id:uid(), name:name, cat:editCat, fav:editFav, pinned:false, fields:fields});
       toast('已添加');
     }
+    resetSiteFilters();
     save(); renderList(); closeEditor();
   });
 
